@@ -1,0 +1,830 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>顯式中點法數值分析 GUI</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #f3f6fb;
+    color: #263445;
+    font-family: "Microsoft JhengHei", sans-serif;
+}
+
+header {
+    background: linear-gradient(120deg, #173d78, #3475c7);
+    color: white;
+    padding: 24px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+header h1 {
+    margin: 0 0 8px;
+    font-size: 24px;
+}
+
+header p {
+    margin: 0;
+}
+
+.container {
+    max-width: 1400px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 350px minmax(0, 1fr);
+    gap: 18px;
+}
+
+.panel {
+    background: white;
+    border: 1px solid #dce2ea;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 3px 12px #1b35520a;
+    min-width: 0;
+}
+
+h2 {
+    font-size: 18px;
+    margin-top: 0;
+}
+
+.input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 6px;
+    color: #475467;
+}
+
+input {
+    width: 100%;
+    height: 38px;
+    border: 1px solid #cbd3df;
+    border-radius: 7px;
+    padding: 8px;
+    font-size: 14px;
+}
+
+input:focus {
+    outline: 2px solid #b7d0ff;
+    border-color: #2457a6;
+}
+
+.full {
+    grid-column: 1 / -1;
+}
+
+.buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+button {
+    height: 38px;
+    border: none;
+    border-radius: 7px;
+    padding: 0 18px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+#run {
+    background: #2457a6;
+    color: white;
+    flex: 1;
+}
+
+#reset {
+    background: #edf0f5;
+    color: #344054;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+.formula {
+    margin-top: 18px;
+    padding: 12px;
+    background: #f5f7fa;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+#error {
+    color: #b42318;
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+.charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.chart-box {
+    border: 1px solid #dce2ea;
+    border-radius: 9px;
+    padding: 10px;
+    min-width: 0;
+}
+
+.chart-box h3 {
+    font-size: 14px;
+}
+
+canvas {
+    width: 100%;
+    height: 250px;
+    display: block;
+}
+
+.table-wrap {
+    overflow-x: auto;
+    margin-top: 18px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #e8ecf2;
+    text-align: right;
+}
+
+th {
+    background: #f3f6fa;
+    color: #475467;
+}
+
+th:first-child, td:first-child {
+    text-align: center;
+}
+
+.status {
+    font-size: 12px;
+    color: #475467;
+    margin-bottom: 12px;
+}
+
+@media(max-width: 900px) {
+    .container {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(max-width: 600px) {
+    .charts {
+        grid-template-columns: 1fr;
+    }
+
+    body {
+        padding: 10px;
+    }
+
+    header h1 {
+        font-size: 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>常微分方程－顯式中點法數值分析</h1>
+    <p>Explicit Midpoint Method</p>
+</header>
+
+<div class="container">
+
+    <!-- 左側：參數設定 -->
+    <section class="panel">
+
+        <h2>參數設定</h2>
+
+        <div class="input-grid">
+
+            <div>
+                <label>初始值 y₀</label>
+                <input id="y0" type="number"
+                       value="10" step="any">
+            </div>
+
+            <div>
+                <label>參數 λ</label>
+                <input id="lambda" type="number"
+                       value="-2" step="any">
+            </div>
+
+            <div>
+                <label>起始時間 t₀</label>
+                <input id="t0" type="number"
+                       value="0" step="any">
+            </div>
+
+            <div>
+                <label>終止時間 T</label>
+                <input id="T" type="number"
+                       value="2" step="any">
+            </div>
+
+            <div class="full">
+                <label>步長 h（以逗號分隔）</label>
+                <input id="steps" type="text"
+                       value="0.2, 0.1, 0.05, 0.025">
+            </div>
+
+        </div>
+
+        <div class="buttons">
+            <button id="run">開始模擬</button>
+            <button id="reset">恢復預設</button>
+        </div>
+
+        <div id="error"></div>
+
+        <div class="formula">
+
+            <b>微分方程：</b>
+            y′ = λy
+
+            <br>
+
+            <b>解析解：</b>
+            y(t) = y₀e<sup>λ(t−t₀)</sup>
+
+            <br><br>
+
+            <b>顯式中點法：</b>
+
+            <br>
+            k₁ = f(tₙ,yₙ)
+
+            <br>
+            k₂ = f(tₙ+h/2,yₙ+hk₁/2)
+
+            <br>
+            yₙ₊₁ = yₙ+hk₂
+
+            <br><br>
+
+            <b>最大絕對誤差：</b>
+
+            <br>
+            max |yₙ − y(tₙ)|
+
+        </div>
+
+    </section>
+
+    <!-- 右側：模擬結果 -->
+    <section class="panel">
+
+        <h2>模擬結果</h2>
+
+        <div class="status" id="status">
+            等待執行
+        </div>
+
+        <div class="charts">
+
+            <div class="chart-box">
+                <h3>數值解與解析解</h3>
+                <canvas id="solution"></canvas>
+            </div>
+
+            <div class="chart-box">
+                <h3>步長與最大絕對誤差</h3>
+                <canvas id="errorChart"></canvas>
+            </div>
+
+        </div>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>輸入步長 h</th>
+                        <th>實際步長</th>
+                        <th>步數 N</th>
+                        <th>最大絕對誤差</th>
+                        <th>收斂階數</th>
+                    </tr>
+                </thead>
+
+                <tbody id="results">
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+<script>
+
+// =====================================
+// 1. 解析解
+// =====================================
+
+function exact(t, y0, lambda, t0) {
+
+    return y0 * Math.exp(lambda * (t - t0));
+
+}
+
+
+// =====================================
+// 2. 顯式中點法
+// =====================================
+
+function midpoint(y0, lambda, t0, T, hInput) {
+
+    const N = Math.max(
+        1,
+        Math.round((T - t0) / hInput)
+    );
+
+    // 調整實際步長，使計算剛好到達 T
+    const h = (T - t0) / N;
+
+    let t = t0;
+    let y = y0;
+
+    const ts = [t];
+    const ys = [y];
+
+    for (let i = 0; i < N; i++) {
+
+        const k1 = lambda * y;
+
+        const k2 = lambda * (
+            y + h * k1 / 2
+        );
+
+        y = y + h * k2;
+
+        t = (i === N - 1)
+            ? T
+            : t0 + (i + 1) * h;
+
+        ts.push(t);
+        ys.push(y);
+
+    }
+
+    // 計算各時間點的絕對誤差
+    const errors = ys.map((v, i) => {
+
+        return Math.abs(
+            v - exact(ts[i], y0, lambda, t0)
+        );
+
+    });
+
+    // 最大絕對誤差
+    const maxError = Math.max(...errors);
+
+    return {
+        h,
+        N,
+        ts,
+        ys,
+        err: maxError
+    };
+
+}
+
+
+// =====================================
+// 3. 圖表繪製函數
+// =====================================
+
+function drawChart(canvas, series, logX = false) {
+
+    const rect = canvas.getBoundingClientRect();
+
+    const dpr = window.devicePixelRatio || 1;
+
+    const w = Math.max(280, rect.width);
+    const h = canvas.clientHeight || 250;
+
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+
+    const c = canvas.getContext("2d");
+
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const L = 55;
+    const R = 15;
+    const T = 25;
+    const B = 38;
+
+    const pw = w - L - R;
+    const ph = h - T - B;
+
+    const allX = series.flatMap(s => s.x);
+    const allY = series.flatMap(s => s.y);
+
+    let xmin = Math.min(...allX);
+    let xmax = Math.max(...allX);
+
+    let ymin = Math.min(...allY);
+    let ymax = Math.max(...allY);
+
+    if (xmax === xmin) xmax = xmin + 1;
+    if (ymax === ymin) ymax = ymin + 1;
+
+    const padding = (ymax - ymin) * 0.1;
+
+    ymin -= padding;
+    ymax += padding;
+
+    const X = x => {
+
+        if (logX) {
+
+            return L +
+                (Math.log(x) - Math.log(xmin)) /
+                (Math.log(xmax) - Math.log(xmin)) * pw;
+
+        }
+
+        return L + (x - xmin) /
+            (xmax - xmin) * pw;
+
+    };
+
+    const Y = y => {
+
+        return T + ph -
+            (y - ymin) / (ymax - ymin) * ph;
+
+    };
+
+    c.clearRect(0, 0, w, h);
+
+    c.font = "11px sans-serif";
+    c.fillStyle = "#667085";
+    c.strokeStyle = "#e8edf3";
+    c.lineWidth = 1;
+
+    // 水平格線與 Y 軸數值
+    for (let i = 0; i <= 4; i++) {
+
+        const yy = T + ph * i / 4;
+
+        const value = ymax -
+            (ymax - ymin) * i / 4;
+
+        c.beginPath();
+        c.moveTo(L, yy);
+        c.lineTo(w - R, yy);
+        c.stroke();
+
+        c.textAlign = "right";
+
+        c.fillText(
+            Number(value.toPrecision(3)),
+            L - 7,
+            yy + 4
+        );
+
+    }
+
+    // X 軸刻度
+    c.textAlign = "center";
+
+    for (let i = 0; i <= 4; i++) {
+
+        const xx = L + pw * i / 4;
+
+        const fraction = i / 4;
+
+        const value = logX
+            ? Math.exp(
+                Math.log(xmin) +
+                (Math.log(xmax) - Math.log(xmin)) * fraction
+            )
+            : xmin + (xmax - xmin) * fraction;
+
+        c.fillText(
+            Number(value.toPrecision(3)),
+            xx,
+            h - 13
+        );
+
+    }
+
+    // 繪製各組資料
+    series.forEach(s => {
+
+        c.strokeStyle = s.color;
+        c.fillStyle = s.color;
+        c.lineWidth = 2;
+
+        c.beginPath();
+
+        s.x.forEach((x, i) => {
+
+            const px = X(x);
+            const py = Y(s.y[i]);
+
+            if (i === 0) {
+                c.moveTo(px, py);
+            } else {
+                c.lineTo(px, py);
+            }
+
+        });
+
+        c.stroke();
+
+        if (s.points) {
+
+            s.x.forEach((x, i) => {
+
+                c.beginPath();
+
+                c.arc(
+                    X(x),
+                    Y(s.y[i]),
+                    3,
+                    0,
+                    Math.PI * 2
+                );
+
+                c.fill();
+
+            });
+
+        }
+
+    });
+
+    // 圖例
+    let lx = L + 5;
+
+    series.forEach(s => {
+
+        c.fillStyle = s.color;
+        c.fillRect(lx, 8, 13, 3);
+
+        c.fillStyle = "#475467";
+        c.textAlign = "left";
+        c.fillText(s.name, lx + 18, 13);
+
+        lx += 125;
+
+    });
+
+    c.textAlign = "center";
+
+    c.fillStyle = "#667085";
+
+    c.fillText(
+        logX ? "步長 h" : "時間 t",
+        L + pw / 2,
+        h - 1
+    );
+
+    c.textAlign = "left";
+
+}
+
+
+// =====================================
+// 4. 開始模擬
+// =====================================
+
+function run() {
+
+    const y0 = Number(
+        document.getElementById("y0").value
+    );
+
+    const lambda = Number(
+        document.getElementById("lambda").value
+    );
+
+    const t0 = Number(
+        document.getElementById("t0").value
+    );
+
+    const T = Number(
+        document.getElementById("T").value
+    );
+
+    const hs = document.getElementById("steps")
+        .value.split(",")
+        .map(v => Number(v.trim()));
+
+    const errorBox = document.getElementById("error");
+
+    errorBox.textContent = "";
+
+    if (
+        ![y0, lambda, t0, T].every(Number.isFinite) ||
+        T <= t0
+    ) {
+
+        errorBox.textContent =
+            "請確認輸入數值，且 T 必須大於 t₀。";
+
+        return;
+
+    }
+
+    if (
+        hs.length === 0 ||
+        hs.length > 12 ||
+        hs.some(h => !Number.isFinite(h) || h <= 0)
+    ) {
+
+        errorBox.textContent =
+            "步長必須為正數，最多輸入 12 組，並以逗號分隔。";
+
+        return;
+
+    }
+
+    // 執行各組步長計算
+    const data = hs.map(h => {
+
+        return midpoint(y0, lambda, t0, T, h);
+
+    });
+
+    // 依步長由大到小排序
+    const sorted = data
+        .map((r, i) => ({
+            ...r,
+            inputH: hs[i]
+        }))
+        .sort((a, b) => b.inputH - a.inputH);
+
+
+    // =================================
+    // 5. 計算收斂階數與建立表格
+    // =================================
+
+    const tbody = document.getElementById("results");
+
+    tbody.innerHTML = sorted.map((r, i) => {
+
+        let order = "—";
+
+        if (
+            i > 0 &&
+            r.err > 0 &&
+            sorted[i - 1].err > 0 &&
+            r.inputH !== sorted[i - 1].inputH
+        ) {
+
+            order = (
+                Math.log(
+                    sorted[i - 1].err / r.err
+                ) /
+                Math.log(
+                    sorted[i - 1].inputH / r.inputH
+                )
+            ).toFixed(4);
+
+        }
+
+        return `
+            <tr>
+                <td>${r.inputH}</td>
+                <td>${r.h.toPrecision(7)}</td>
+                <td>${r.N}</td>
+                <td>${r.err.toExponential(5)}</td>
+                <td>${order}</td>
+            </tr>
+        `;
+
+    }).join("");
+
+
+    // =================================
+    // 6. 繪製數值解與解析解
+    // =================================
+
+    const fine = sorted[0];
+
+    const exactY = fine.ts.map(t => {
+
+        return exact(t, y0, lambda, t0);
+
+    });
+
+    // 選擇一組中間步長作為數值解展示
+    const mid = sorted[
+        Math.floor(sorted.length / 2)
+    ];
+
+    drawChart(
+        document.getElementById("solution"),
+        [
+            {
+                name: "解析解",
+                x: fine.ts,
+                y: exactY,
+                color: "#2457a6"
+            },
+            {
+                name: "中點法",
+                x: mid.ts,
+                y: mid.ys,
+                color: "#e07a28",
+                points: true
+            }
+        ]
+    );
+
+
+    // =================================
+    // 7. 繪製步長與最大誤差圖
+    // =================================
+
+    drawChart(
+        document.getElementById("errorChart"),
+        [
+            {
+                name: "最大絕對誤差",
+                x: sorted.map(r => r.inputH),
+                y: sorted.map(r => Math.max(r.err, 1e-18)),
+                color: "#16856b",
+                points: true
+            }
+        ],
+        true
+    );
+
+    document.getElementById("status").textContent =
+        `模擬完成，共分析 ${hs.length} 組步長。`;
+
+}
+
+
+// =====================================
+// 8. 按鈕事件
+// =====================================
+
+document.getElementById("run")
+    .addEventListener("click", run);
+
+document.getElementById("reset")
+    .addEventListener("click", () => {
+
+        document.getElementById("y0").value = 10;
+        document.getElementById("lambda").value = -2;
+        document.getElementById("t0").value = 0;
+        document.getElementById("T").value = 2;
+
+        document.getElementById("steps").value =
+            "0.2, 0.1, 0.05, 0.025";
+
+        run();
+
+    });
+
+// 視窗大小改變時重新繪圖
+window.addEventListener("resize", run);
+
+// 頁面開啟時自動執行預設參數
+run();
+
+</script>
+
+</body>
+</html>

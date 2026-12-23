@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -6,11 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>顯式中點法數值分析 GUI</title>
 
+// 介面設定 //
+
 <style>
+/* 全域設定：寬度計算包含內距與邊框 */
 * {
     box-sizing: border-box;
 }
 
+/* 頁面整體背景與字型 */
 body {
     margin: 0;
     padding: 20px;
@@ -19,6 +22,7 @@ body {
     font-family: "Microsoft JhengHei", sans-serif;
 }
 
+/* 頁首標題區 */
 header {
     background: linear-gradient(120deg, #173d78, #3475c7);
     color: white;
@@ -36,6 +40,7 @@ header p {
     margin: 0;
 }
 
+/* 主版面：左欄固定寬度，右欄自動延展 */
 .container {
     max-width: 1400px;
     margin: auto;
@@ -44,6 +49,7 @@ header p {
     gap: 18px;
 }
 
+/* 白色卡片面板 */
 .panel {
     background: white;
     border: 1px solid #dce2ea;
@@ -58,6 +64,7 @@ h2 {
     margin-top: 0;
 }
 
+/* 參數輸入欄位排成兩欄 */
 .input-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -80,15 +87,18 @@ input {
     font-size: 14px;
 }
 
+/* 輸入框被選取時的外框 */
 input:focus {
     outline: 2px solid #b7d0ff;
     border-color: #2457a6;
 }
 
+/* 讓欄位橫跨整列 */
 .full {
     grid-column: 1 / -1;
 }
 
+/* 按鈕樣式 */
 .buttons {
     display: flex;
     gap: 10px;
@@ -120,6 +130,7 @@ button:hover {
     opacity: 0.85;
 }
 
+/* 公式說明區 */
 .formula {
     margin-top: 18px;
     padding: 12px;
@@ -129,12 +140,14 @@ button:hover {
     line-height: 1.9;
 }
 
+/* 錯誤訊息 */
 #error {
     color: #b42318;
     margin-top: 12px;
     font-size: 13px;
 }
 
+/* 兩張圖表並排 */
 .charts {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -158,6 +171,7 @@ canvas {
     display: block;
 }
 
+/* 結果表格 */
 .table-wrap {
     overflow-x: auto;
     margin-top: 18px;
@@ -191,12 +205,14 @@ th:first-child, td:first-child {
     margin-bottom: 12px;
 }
 
+/* 響應式設計：中型螢幕改為單欄 */
 @media(max-width: 900px) {
     .container {
         grid-template-columns: 1fr;
     }
 }
 
+/* 響應式設計：手機畫面圖表上下排列 */
 @media(max-width: 600px) {
     .charts {
         grid-template-columns: 1fr;
@@ -253,6 +269,7 @@ th:first-child, td:first-child {
                        value="2" step="any">
             </div>
 
+            <!-- 可一次輸入多組步長 -->
             <div class="full">
                 <label>步長 h（以逗號分隔）</label>
                 <input id="steps" type="text"
@@ -261,13 +278,16 @@ th:first-child, td:first-child {
 
         </div>
 
+        <!-- 執行與重設按鈕 -->
         <div class="buttons">
             <button id="run">開始模擬</button>
             <button id="reset">恢復預設</button>
         </div>
 
+        <!-- 顯示輸入錯誤訊息 -->
         <div id="error"></div>
 
+        <!-- 公式說明 -->
         <div class="formula">
 
             <b>微分方程：</b>
@@ -311,6 +331,7 @@ th:first-child, td:first-child {
             等待執行
         </div>
 
+        <!-- 兩張圖表 -->
         <div class="charts">
 
             <div class="chart-box">
@@ -325,6 +346,7 @@ th:first-child, td:first-child {
 
         </div>
 
+        <!-- 誤差與收斂階數表格 -->
         <div class="table-wrap">
 
             <table>
@@ -339,6 +361,7 @@ th:first-child, td:first-child {
                     </tr>
                 </thead>
 
+                <!-- 內容由 JavaScript 產生 -->
                 <tbody id="results">
                 </tbody>
 
@@ -356,6 +379,7 @@ th:first-child, td:first-child {
 // 1. 解析解
 // =====================================
 
+// 回傳時間 t 的精確值：y0 * e^(λ(t - t0))
 function exact(t, y0, lambda, t0) {
 
     return y0 * Math.exp(lambda * (t - t0));
@@ -369,6 +393,7 @@ function exact(t, y0, lambda, t0) {
 
 function midpoint(y0, lambda, t0, T, hInput) {
 
+    // 步數 N（四捨五入，至少 1 步）
     const N = Math.max(
         1,
         Math.round((T - t0) / hInput)
@@ -377,22 +402,28 @@ function midpoint(y0, lambda, t0, T, hInput) {
     // 調整實際步長，使計算剛好到達 T
     const h = (T - t0) / N;
 
+    // 初始條件
     let t = t0;
     let y = y0;
 
+    // 儲存每一步的時間與數值解
     const ts = [t];
     const ys = [y];
 
     for (let i = 0; i < N; i++) {
 
+        // 起點斜率
         const k1 = lambda * y;
 
+        // 中點斜率（用 k1 先走半步估計中點的 y）
         const k2 = lambda * (
             y + h * k1 / 2
         );
 
+        // 用中點斜率走一整步
         y = y + h * k2;
 
+        // 最後一步直接設為 T，避免浮點數誤差
         t = (i === N - 1)
             ? T
             : t0 + (i + 1) * h;
@@ -429,8 +460,10 @@ function midpoint(y0, lambda, t0, T, hInput) {
 // 3. 圖表繪製函數
 // =====================================
 
+// series：多組資料；logX：X 軸是否使用對數刻度
 function drawChart(canvas, series, logX = false) {
 
+    // 依螢幕解析度設定畫布大小，避免圖形模糊
     const rect = canvas.getBoundingClientRect();
 
     const dpr = window.devicePixelRatio || 1;
@@ -445,14 +478,17 @@ function drawChart(canvas, series, logX = false) {
 
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    // 繪圖區的左、右、上、下邊界
     const L = 55;
     const R = 15;
     const T = 25;
     const B = 38;
 
+    // 繪圖區寬高
     const pw = w - L - R;
     const ph = h - T - B;
 
+    // 找出資料範圍
     const allX = series.flatMap(s => s.x);
     const allY = series.flatMap(s => s.y);
 
@@ -462,14 +498,17 @@ function drawChart(canvas, series, logX = false) {
     let ymin = Math.min(...allY);
     let ymax = Math.max(...allY);
 
+    // 避免範圍為 0 造成除以零
     if (xmax === xmin) xmax = xmin + 1;
     if (ymax === ymin) ymax = ymin + 1;
 
+    // Y 軸上下各留 10% 空白
     const padding = (ymax - ymin) * 0.1;
 
     ymin -= padding;
     ymax += padding;
 
+    // 資料 x 值轉成畫布座標
     const X = x => {
 
         if (logX) {
@@ -485,6 +524,7 @@ function drawChart(canvas, series, logX = false) {
 
     };
 
+    // 資料 y 值轉成畫布座標（畫布 y 軸向下為正）
     const Y = y => {
 
         return T + ph -
@@ -492,6 +532,7 @@ function drawChart(canvas, series, logX = false) {
 
     };
 
+    // 清除舊圖並設定樣式
     c.clearRect(0, 0, w, h);
 
     c.font = "11px sans-serif";
@@ -553,6 +594,7 @@ function drawChart(canvas, series, logX = false) {
         c.fillStyle = s.color;
         c.lineWidth = 2;
 
+        // 連線
         c.beginPath();
 
         s.x.forEach((x, i) => {
@@ -570,6 +612,7 @@ function drawChart(canvas, series, logX = false) {
 
         c.stroke();
 
+        // 需要時畫出資料點
         if (s.points) {
 
             s.x.forEach((x, i) => {
@@ -608,6 +651,7 @@ function drawChart(canvas, series, logX = false) {
 
     });
 
+    // X 軸名稱
     c.textAlign = "center";
 
     c.fillStyle = "#667085";
@@ -629,6 +673,7 @@ function drawChart(canvas, series, logX = false) {
 
 function run() {
 
+    // 讀取使用者輸入
     const y0 = Number(
         document.getElementById("y0").value
     );
@@ -645,14 +690,17 @@ function run() {
         document.getElementById("T").value
     );
 
+    // 將步長字串依逗號拆成數字陣列
     const hs = document.getElementById("steps")
         .value.split(",")
         .map(v => Number(v.trim()));
 
     const errorBox = document.getElementById("error");
 
+    // 清除舊的錯誤訊息
     errorBox.textContent = "";
 
+    // 檢查基本參數
     if (
         ![y0, lambda, t0, T].every(Number.isFinite) ||
         T <= t0
@@ -665,6 +713,7 @@ function run() {
 
     }
 
+    // 檢查步長
     if (
         hs.length === 0 ||
         hs.length > 12 ||
@@ -702,6 +751,7 @@ function run() {
 
     tbody.innerHTML = sorted.map((r, i) => {
 
+        // 第一組沒有比較對象，顯示「—」
         let order = "—";
 
         if (
@@ -711,6 +761,7 @@ function run() {
             r.inputH !== sorted[i - 1].inputH
         ) {
 
+            // 收斂階數 p = log(e前/e後) / log(h前/h後)
             order = (
                 Math.log(
                     sorted[i - 1].err / r.err
@@ -722,6 +773,7 @@ function run() {
 
         }
 
+        // 產生一列表格
         return `
             <tr>
                 <td>${r.inputH}</td>
@@ -739,6 +791,7 @@ function run() {
     // 6. 繪製數值解與解析解
     // =================================
 
+    // 取排序後第一組（步長最大）的時間點來畫解析解
     const fine = sorted[0];
 
     const exactY = fine.ts.map(t => {
@@ -782,14 +835,16 @@ function run() {
             {
                 name: "最大絕對誤差",
                 x: sorted.map(r => r.inputH),
+                // 設下限，避免誤差為 0
                 y: sorted.map(r => Math.max(r.err, 1e-18)),
                 color: "#16856b",
                 points: true
             }
         ],
-        true
+        true  // X 軸使用對數刻度
     );
 
+    // 更新狀態文字
     document.getElementById("status").textContent =
         `模擬完成，共分析 ${hs.length} 組步長。`;
 
@@ -797,12 +852,14 @@ function run() {
 
 
 // =====================================
-// 8. 按鈕事件
+// 8. 按鈕
 // =====================================
 
+// 開始模擬
 document.getElementById("run")
     .addEventListener("click", run);
 
+// 恢復預設值並重新執行
 document.getElementById("reset")
     .addEventListener("click", () => {
 
